@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly sprint health check · Samuel Rojas</title>
+<meta name="description" content="A Friday agent turns tracker data, a priority page and a week of chat into a private health report and a draft for my manager.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#FFFFFF; --wash:#F2F5F8; --ink:#051C2C; --muted:#5A6B7B; --line:#DFE5EB; --accent:#2251FF;
+  --font:"Hanken Grotesk", system-ui, sans-serif;
+  --wrap:min(1120px, 100% - 3rem);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--font);-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:#fff}
+a{color:inherit}
+:is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.wrap{width:var(--wrap);margin-inline:auto}
+
+/* scroll progress (progressive enhancement) */
+#progress{position:fixed;inset-inline:0;top:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:20}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline: scroll()){
+    @keyframes grow{to{transform:scaleX(1)}}
+    #progress{animation:grow auto linear;animation-timeline:scroll()}
+  }
+}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in oklab,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+header.scrolled{border-bottom-color:var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;padding-block:1.25rem}
+.brand{font-weight:700;font-size:clamp(1.35rem,2vw,1.7rem);letter-spacing:-.03em;text-decoration:none;transition:color .2s}
+.brand:hover{color:var(--accent)}
+nav{position:relative;display:flex;gap:.25rem}
+nav a{position:relative;z-index:1;text-decoration:none;color:var(--muted);font-size:.98rem;font-weight:500;padding:.5rem .9rem;border-radius:999px;transition:color .25s}
+nav a:hover,nav a.active{color:var(--ink)}
+.pill{position:absolute;top:0;height:100%;border-radius:999px;background:var(--wash);opacity:0;transition:transform .35s var(--ease),width .35s var(--ease),opacity .25s}
+
+/* hero */
+.hero{padding-block:clamp(4.5rem,13vh,9rem) clamp(3rem,8vh,5rem)}
+.hero-top{display:grid;grid-template-columns:1fr;gap:clamp(1.75rem,4vw,3rem);align-items:center}
+.hero-top.has-photo{grid-template-columns:auto 1fr}
+.avatar{width:clamp(140px,16vw,200px);aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;box-shadow:0 0 0 6px var(--bg),0 0 0 7px var(--line);transition:box-shadow .4s var(--ease)}
+.avatar img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.avatar:hover{box-shadow:0 0 0 6px var(--bg),0 0 0 8px var(--accent)}
+.avatar:hover img{transform:scale(1.06)}
+.hero .role{color:var(--muted);font-size:1.05rem;margin:0 0 1.25rem}
+.hero .role b{color:var(--ink);font-weight:600}
+.hero h1{font-weight:600;font-size:clamp(2.5rem,6vw,5.1rem);line-height:1.03;letter-spacing:-.04em;margin:0;max-width:16ch}
+.hero h1 .w{display:inline-block}
+.hero h1 .w.k{color:var(--accent)}
+.has-photo h1{font-size:clamp(2.4rem,5vw,4.3rem);max-width:17ch}
+.sub{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:clamp(3rem,8vh,4.5rem);padding-top:1.5rem;position:relative}
+.sub::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--ink);transform-origin:0 50%}
+.sub p{margin:0;font-size:.98rem;color:var(--muted)}
+.sub strong{display:block;color:var(--ink);font-weight:600;margin-bottom:.3rem}
+.actions{display:flex;gap:1rem;margin-top:3rem;flex-wrap:wrap}
+.btn{position:relative;overflow:hidden;isolation:isolate;display:inline-block;text-decoration:none;font-weight:600;padding:.9rem 1.55rem;border-radius:999px;border:1px solid var(--ink);transition:color .3s,border-color .3s,transform .2s}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;transform:scaleX(0);transform-origin:0 50%;transition:transform .45s var(--ease)}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary::before{background:var(--accent)}
+.btn.primary:hover{border-color:var(--accent)}
+.btn.ghost::before{background:var(--ink)}
+.btn.ghost:hover{color:#fff}
+.btn:hover::before{transform:scaleX(1)}
+.btn:active{transform:scale(.97)}
+
+/* load sequence */
+@media (prefers-reduced-motion:no-preference){
+  .load{opacity:0;transform:translateY(14px);animation:in .8s var(--ease) forwards}
+  .hero h1 .w{opacity:0;transform:translateY(.45em);animation:in .7s var(--ease) forwards}
+  .sub::before{transform:scaleX(0);animation:line 1s var(--ease) .9s forwards}
+  .avatar.load{transform:scale(.92)}
+  @keyframes in{to{opacity:1;transform:none}}
+  @keyframes line{to{transform:scaleX(1)}}
+  [data-reveal]{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0s)}
+  [data-reveal].on{opacity:1;transform:none}
+}
+
+section{padding-block:clamp(4.5rem,11vh,7.5rem)}
+section.tint{background:var(--wash)}
+h2{font-weight:600;font-size:clamp(1.9rem,3.4vw,2.8rem);letter-spacing:-.03em;line-height:1.08;margin:0 0 .75rem}
+.intro{color:var(--muted);max-width:52ch;margin:0 0 3.5rem}
+
+/* projects */
+.cols{display:grid;grid-template-columns:4fr 4fr 3fr;gap:2.5rem;padding:0 1.25rem .9rem;border-bottom:1px solid var(--ink);font-size:.9rem;font-weight:600}
+.case{position:relative;display:grid;grid-template-columns:4fr 4fr 3fr;gap:2.5rem;padding:2.25rem 1.25rem;border-bottom:1px solid var(--line);text-decoration:none;align-items:start;isolation:isolate}
+.case::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);border-radius:14px;transform:scale(.97);opacity:0;transition:transform .45s var(--ease),opacity .35s}
+.case:hover::before,.case:focus-visible::before{transform:none;opacity:1;box-shadow:0 18px 40px -24px rgba(5,28,44,.35)}
+.case .problem{color:var(--muted);margin:0;transition:color .3s}
+.case .change{margin:0;font-size:1.2rem;line-height:1.45;font-weight:500;letter-spacing:-.01em;transition:color .3s}
+.case h3{margin:0;font-size:1.05rem;font-weight:600}
+.case .tools{display:block;color:var(--muted);font-size:.9rem;margin-top:.35rem}
+.case .more{display:inline-flex;gap:.5rem;align-items:center;margin-top:1rem;color:var(--accent);font-weight:600;font-size:.95rem}
+.case .more i{display:inline-block;width:18px;height:1.5px;background:currentColor;transform-origin:0 50%;transform:scaleX(0);transition:transform .4s var(--ease)}
+.case:hover .change{color:var(--accent)}
+.case:hover .problem{color:var(--ink)}
+.case:hover .more i{transform:scaleX(1)}
+.case .mobile-label{display:none}
+
+/* experience */
+.ledger{border-top:1px solid var(--ink)}
+.entry{display:grid;grid-template-columns:2fr 9fr;padding:1.75rem 1rem;margin-inline:-1rem;border-bottom:1px solid var(--line);border-radius:12px;transition:background .3s}
+.entry:hover{background:var(--wash)}
+.entry .when{color:var(--muted);font-variant-numeric:tabular-nums;margin:0;transition:color .3s}
+.entry:hover .when{color:var(--accent)}
+.entry h3{font-size:1.25rem;font-weight:600;margin:0;letter-spacing:-.01em}
+.entry .org{color:var(--muted);font-weight:500}
+.entry p.body{margin:.6rem 0 0;max-width:62ch}
+
+/* credentials */
+.creds{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.5rem}
+.cred{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:1.25rem 1.35rem;transition:transform .35s var(--ease),border-color .3s,box-shadow .35s}
+.cred:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 16px 30px -22px rgba(34,81,255,.5)}
+.cred strong{display:block;font-weight:600}
+.cred span{color:var(--muted);font-size:.92rem}
+
+/* footer */
+footer{padding-block:clamp(5rem,13vh,8rem) 2.5rem;background:var(--ink);color:#fff}
+footer h2{font-size:clamp(2.2rem,5vw,4rem);max-width:16ch;margin-bottom:2rem}
+.mailrow{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.mail{font-size:clamp(1.2rem,2.2vw,1.6rem);font-weight:500;color:#fff;text-underline-offset:6px;text-decoration-color:var(--accent);transition:color .2s}
+.mail:hover{color:#9DB4FF}
+.copy{font:600 .9rem var(--font);color:#fff;background:transparent;border:1px solid #2E4A60;border-radius:999px;padding:.55rem 1rem;cursor:pointer;transition:background .25s,border-color .25s}
+.copy:hover{border-color:#fff}
+.copy.done{background:var(--accent);border-color:var(--accent)}
+footer .links{display:flex;gap:2rem;margin-top:2rem}
+footer .links a{color:#A9BACB;text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+footer .links a:hover{color:#fff;border-color:#fff}
+footer .fine{margin-top:5rem;color:#7E93A6;font-size:.85rem;display:flex;justify-content:space-between}
+footer :focus-visible{outline-color:#fff}
+
+@media (max-width:820px){
+  nav{display:none}
+  .hero-top.has-photo{grid-template-columns:1fr}
+  .sub,.creds{grid-template-columns:1fr}
+  .cols{display:none}
+  .case{grid-template-columns:1fr;gap:.9rem;padding-inline:.75rem}
+  .case .mobile-label{display:block;font-size:.85rem;font-weight:600;color:var(--ink);margin-bottom:.2rem}
+  .entry{grid-template-columns:1fr;gap:.35rem}
+}
+</style>
+<style>
+.fine-foot{background:transparent;color:var(--muted);border-top:1px solid var(--line);padding-block:2rem 2.5rem;font-size:.88rem}
+.fine-foot .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.fine-foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.fine-foot a:hover{color:var(--accent);border-color:var(--accent)}
+section{padding-block:0}
+
+.cs-top{position:relative;text-align:center;padding:clamp(2.5rem,7vh,4rem) 0 0;isolation:isolate}
+.cs-top::before{content:"";position:absolute;left:50%;top:-140px;width:min(980px,100vw);height:520px;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(34,81,255,.10),rgba(34,81,255,.03) 55%,transparent)}
+.back{display:inline-flex;align-items:center;gap:.5rem;color:var(--muted);font-weight:600;font-size:.92rem;text-decoration:none;transition:color .25s}
+.back svg{width:18px;height:10px;transform:rotate(180deg);transition:transform .3s var(--ease)}
+.back:hover{color:var(--accent)}.back:hover svg{transform:rotate(180deg) translateX(4px)}
+.eyebrow{margin:1.1rem 0 1rem;font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.cs-top h1{margin:0 auto 1.25rem;font-weight:700;font-size:clamp(2.5rem,5.6vw,4.3rem);line-height:1.04;letter-spacing:-.04em;max-width:17ch;text-wrap:balance}
+.cs-top .lead{margin:0 auto;max-width:58ch;color:var(--muted);font-size:clamp(1.05rem,1.35vw,1.18rem);line-height:1.6}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:clamp(2.25rem,5vh,3rem);text-align:left}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:1.35rem 1.3rem;transition:border-color .3s,transform .3s var(--ease),box-shadow .3s}
+.kpi:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 16px 30px -22px rgba(34,81,255,.5)}
+.kpi b{display:block;font-size:clamp(1.8rem,2.8vw,2.35rem);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:.35rem}
+.kpi:first-child b{color:var(--accent)}
+.kpi span{display:block;color:var(--muted);font-size:.86rem;line-height:1.4}
+.shot{margin:2rem 0 0;border-radius:20px;border:1px solid var(--line);background:#0A2234;aspect-ratio:2/1;overflow:hidden;display:grid;place-items:center;color:var(--muted);font-weight:600;font-size:.92rem}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+
+.prow{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,3vw,2.5rem);padding-top:clamp(4rem,10vh,5.5rem)}
+.prow>div{border-top:1px solid var(--ink);padding-top:1.25rem}
+.prow h2{margin:0 0 .7rem;font-size:.76rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.prow p{margin:0;font-size:1rem;line-height:1.6}
+
+.blk{padding-top:clamp(4.5rem,11vh,6.5rem)}
+.blk>.eyebrow{margin:0 0 .6rem;text-align:left}
+.blk>h2{margin:0 0 .6rem;font-weight:700;font-size:clamp(1.9rem,3.2vw,2.5rem);letter-spacing:-.03em;line-height:1.1}
+.blk>.intro{margin:0 0 2rem;color:var(--muted);max-width:62ch}
+
+.flowg{display:grid;gap:.75rem;align-items:stretch}
+.fcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:1.25rem 1.2rem;transition:border-color .3s,transform .3s var(--ease)}
+.fcard:hover{border-color:var(--accent);transform:translateY(-3px)}
+.fcard small{display:block;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem}
+.fcard h3{margin:0 0 .45rem;font-size:1.05rem;font-weight:600}
+.fcard p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.fcard.hot{background:var(--accent);border-color:var(--accent);color:#fff}
+.fcard.hot small,.fcard.hot p{color:#DCE4FF}
+.farr{display:grid;place-items:center;color:var(--accent)}
+.farr svg{width:16px;height:10px}
+
+.pcards{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.pcards.n2{grid-template-columns:repeat(2,1fr)}.pcards.n3{grid-template-columns:repeat(3,1fr)}
+.pcard{background:var(--wash);border:1px solid var(--line);border-radius:16px;padding:1.25rem 1.2rem;transition:border-color .3s,transform .3s var(--ease)}
+.pcard:hover{border-color:var(--accent);transform:translateY(-3px)}
+.pcard h3{margin:0 0 .45rem;font-size:1rem;font-weight:600}
+.pcard p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.5}
+
+.stages{list-style:none;margin:0;padding:0;counter-reset:s}
+.stages li{counter-increment:s;display:grid;grid-template-columns:56px 1fr;gap:1.25rem;padding:1.25rem 0;border-top:1px solid var(--line)}
+.stages li::before{content:counter(s);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--wash);font-family:'Source Serif 4',Georgia,serif;font-weight:700;font-size:1.15rem;transition:background .3s,color .3s}
+.stages li:hover::before{background:var(--accent);color:#fff}
+.stages h3{margin:0 0 .25rem;font-size:1.05rem;font-weight:600}
+.stages p{margin:0;color:var(--muted)}
+
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:18px}
+.tbl{width:100%;border-collapse:collapse;font-size:.95rem;min-width:560px}
+.tbl th{text-align:left;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--wash);padding:.85rem 1rem}
+.tbl td{padding:.85rem 1rem;border-top:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{font-weight:600}
+.tbl tbody tr:hover{background:#F7F9FB}
+
+.blist{list-style:none;margin:0;padding:0;max-width:72ch;display:grid;gap:.25rem}
+.blist li{position:relative;padding:.4rem 0 .4rem 1.5rem}
+.blist li::before{content:"";position:absolute;left:0;top:1em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.btext p{margin:0 0 1rem;max-width:68ch}
+
+.codewrap{position:relative}
+.code{margin:0;border-radius:18px;background:#051C2C;color:#E6EEF6;padding:1.25rem 1.5rem;font:500 .86rem/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow:auto;white-space:pre;max-height:560px}
+.code.has-lang{padding-top:2.5rem}
+.lang{position:absolute;top:.85rem;left:1.5rem;font:700 .7rem var(--font);letter-spacing:.14em;text-transform:uppercase;color:#8EA6FF}
+.fig{margin:1.5rem 0 0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 24px 50px -36px rgba(5,28,44,.35)}
+.fig.narrow{max-width:560px}
+.fig img{display:block;width:100%}
+.fig figcaption{padding:.75rem 1rem;font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);background:var(--wash)}
+.after{margin:1.25rem 0 0;color:var(--muted);max-width:68ch}
+.after code,.pcard code{font:500 .86em ui-monospace,Menlo,monospace;background:var(--wash);border-radius:6px;padding:.1rem .35rem}
+
+.lpanel{margin-top:clamp(4.5rem,11vh,6.5rem);background:var(--wash);border-radius:22px;padding:clamp(1.75rem,4vw,3rem);display:grid;grid-template-columns:5fr 7fr;gap:clamp(2rem,5vw,4rem)}
+.lpanel .eyebrow{margin:0 0 .75rem}
+.lpanel h2{margin:0;font-weight:700;font-size:clamp(1.7rem,2.8vw,2.2rem);letter-spacing:-.03em;line-height:1.12}
+.lpanel ol{list-style:none;margin:0;padding:0}
+.lpanel li{padding:1.15rem 0;border-bottom:1px solid var(--line)}
+.lpanel li:first-child{padding-top:0}
+.lpanel li:last-child{border-bottom:0;padding-bottom:0}
+.lpanel li b{display:block;margin-bottom:.3rem;font-size:1.02rem}
+.lpanel li p{margin:0;color:var(--muted);font-size:.95rem}
+
+.nextcs{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;margin:clamp(4.5rem,11vh,6rem) 0 clamp(3rem,8vh,4.5rem);padding:1.9rem 2rem;border-radius:20px;background:var(--accent);color:#fff;text-decoration:none;transition:box-shadow .3s,transform .3s var(--ease)}
+.nextcs:hover{box-shadow:0 30px 60px -30px rgba(34,81,255,.8);transform:translateY(-2px)}
+.nextcs small{display:block;font-size:.82rem;color:#DCE4FF;margin-bottom:.3rem}
+.nextcs b{display:block;font-size:clamp(1.25rem,2.2vw,1.6rem);font-weight:700;letter-spacing:-.02em}
+.nextcs .go{flex:none;width:48px;height:48px;border-radius:50%;background:#051C2C;display:grid;place-items:center;transition:transform .35s var(--ease)}
+.nextcs .go svg{width:20px;height:10px}
+.nextcs:hover .go{transform:translateX(5px)}
+.nextcs:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+
+@media (max-width:900px){
+  .kpis,.pcards,.pcards.n3{grid-template-columns:1fr 1fr}
+  .flowg{grid-template-columns:1fr !important}
+  .farr{transform:rotate(90deg);padding:.1rem 0}
+  .prow,.lpanel{grid-template-columns:1fr}
+}
+@media (max-width:520px){.kpis,.pcards,.pcards.n2,.pcards.n3{grid-template-columns:1fr}.nextcs{padding:1.5rem}}
+@media (max-width:820px){nav{display:flex}}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header id="top"><div class="wrap">
+  <a class="brand" href="index.html">Samuel Rojas</a>
+  <nav aria-label="Main">
+    <span class="pill" aria-hidden="true"></span>
+    <a href="index.html">About</a><a href="projects.html" class="active" aria-current="page">Projects</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="cs-top">
+    <a class="back load" href="projects.html"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>All projects</a>
+    <p class="eyebrow load" style="animation-delay:.05s">AI · LIVE</p>
+    <h1 class="load" style="animation-delay:.12s">Weekly sprint health check</h1>
+    <p class="lead load" style="animation-delay:.2s">A Friday agent turns tracker data, a priority page and a week of chat into a private health report and a draft for my manager.</p>
+    <div class="kpis load" style="animation-delay:.3s"><div class="kpi"><b>Weekly</b><span>every Friday</span></div><div class="kpi"><b>3 inputs</b><span>tracker, priority page, chat</span></div><div class="kpi"><b>7 days</b><span>risk scan window</span></div><div class="kpi"><b>0</b><span>messages sent without me</span></div></div>
+    <figure class="shot" data-reveal><img src="assets/hero-ai-sprint-health.jpg" alt="Sprint health wiki report"></figure>
+  </div>
+  <div class="prow" data-reveal>
+    <div><h2>Problem</h2><p>There was no regular, evidence-based view of sprint health. Whether estimates held, whether the work in flight matched the ranked priorities, and which risks were still open were answered from memory, one conversation at a time.</p></div>
+    <div><h2>My role</h2><p>I defined the signals worth measuring, the rules for each, and the boundaries of what the agent may share. I wrote the method, built the agent and corrected it after a near-miss in its first version.</p></div>
+    <div><h2>Outcome</h2><p>Every Friday I get a private report, a DM and a short manager draft. Priority mismatches and open risks surface with sources, and the draft is something I review and send myself.</p></div>
+  </div>
+  <section class="blk"><p class="eyebrow" data-reveal>FLOW</p><h2 data-reveal>Three analyses, one report, two audiences</h2><p class="intro" data-reveal>Estimation data stays private. The manager draft carries only risks, mismatches and decisions needed.</p><div class="flowg" style="grid-template-columns:1fr auto 1fr auto 1fr auto 1fr auto 1fr" data-reveal><div class="fcard"><small>READ-ONLY</small><h3>Active sprint</h3><p>Sub-tasks completed in the last 7 days feed the estimation analysis.</p></div><div class="farr" aria-hidden="true"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div><div class="fcard hot"><small>ANALYZE</small><h3>Estimation and priority</h3><p>Blocked time removed from effort, and the full ranked list compared with who is working on what.</p></div><div class="farr" aria-hidden="true"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div><div class="fcard"><small>SCAN</small><h3>Open risks</h3><p>Latest daily briefing merged with a 7-day chat search, without duplicates.</p></div><div class="farr" aria-hidden="true"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div><div class="fcard"><small>PRIVATE</small><h3>Wiki report and DM</h3><p>Full detail written to my private space, with a run log row.</p></div><div class="farr" aria-hidden="true"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div><div class="fcard"><small>DRAFT ONLY</small><h3>Manager draft</h3><p>Under 10 lines, no tracker jargon, no estimation data. Never sent.</p></div></div></section><section class="blk"><p class="eyebrow" data-reveal>ESTIMATION</p><h2 data-reveal>Estimation accuracy with blocked time removed</h2><p class="intro" data-reveal>For sub-tasks moved to Done in the last 7 days. Empty or zero estimates are excluded as &quot;no estimate&quot;, as are tickets blocked for their whole life.</p><div class="codewrap" data-reveal><pre class="code">active_time  = done_at - first_move_into_an_active_status
+blocked_time = sum(left_blocked - entered_blocked)   # batched TO/FROM Blocked lookups
+effective    = active_time - blocked_time
+ratio        = effective / original_estimate
+
+# Reported per ticket, plus one team-level line:
+# &quot;6 of 9 ran over even after removing blocked time&quot;
+# Never per person. Never in the manager draft.</pre></div></section><section class="blk"><p class="eyebrow" data-reveal>PRIORITY VS CAPACITY</p><h2 data-reveal>Does the work in flight match the ranking?</h2><ol class="stages" data-reveal><li><div><h3>Read the active sprint section as HTML</h3><p>The priority page uses collapsible sections. Markdown export drops the labels and merges every sprint into one table, so the page is read as HTML.</p></div></li><li><div><h3>List every ranked row</h3><p>Including &quot;TBD&quot; and &quot;based on capacity&quot; rows. Nothing is skipped.</p></div></li><li><div><h3>Resolve rows to tickets</h3><p>Follow the work hierarchy from portfolio item to initiative to epics, stories and sub-tasks. Unresolvable rows show &quot;unknown&quot; and a data gap.</p></div></li><li><div><h3>Count people by status type</h3><p>Tickets in QA statuses and in development statuses, role inferred from the assignee, batched with parent lookups of 5 keys.</p></div></li><li><div><h3>Publish the full table</h3><p>Rank, initiative, QA and Dev columns, always published.</p></div></li><li><div><h3>Apply the mismatch rule</h3><p>Flag every pair where a better-ranked initiative has 0 people in a status type while any worse-ranked one has 2 or more. Stated factually. Unknown rows never count.</p></div></li></ol></section><section class="blk"><p class="eyebrow" data-reveal>RISK SCAN</p><h2 data-reveal>Open risks from a week of chat</h2><p class="intro" data-reveal>Several focused searches over channels I am in, DMs and group DMs, combining scope terms with risk terms.</p><div class="pcards" data-reveal><div class="pcard"><h3>Risk terms</h3><p>Blocked, delay, slipped, at risk, escalation, incident, rollback, waiting on, dependency.</p></div><div class="pcard"><h3>Read in thread</h3><p>Every hit is read in its thread before it counts. A keyword alone is not a risk.</p></div><div class="pcard"><h3>Only open risks</h3><p>Resolved or stale items are dropped. Each kept risk has a date, channel, author, one-line summary and permalink.</p></div><div class="pcard"><h3>Merged with blockers</h3><p>Combined with the daily briefing&#x27;s blockers, without duplicates.</p></div></div></section><section class="blk"><p class="eyebrow" data-reveal>GOVERNANCE</p><h2 data-reveal>What the agent may and may not share</h2><div class="tblw" data-reveal><table class="tbl"><thead><tr><th>Output</th><th>Audience</th><th>Rule</th></tr></thead><tbody><tr><td>Wiki report</td><td>Me only</td><td>Full detail, including estimation accuracy at ticket and team level</td></tr><tr><td>Chat DM</td><td>Me only</td><td>Summary and link</td></tr><tr><td>Manager draft</td><td>Draft for my review</td><td>Top open risks, mismatches and decisions needed, only if any; no estimation data; never sent</td></tr><tr><td>Draft tool failure</td><td>Me only</td><td>The text stays on the wiki page and the DM says so; the agent never falls back to sending</td></tr></tbody></table></div></section>
+  <section class="lpanel" data-reveal>
+    <div><p class="eyebrow">Lessons</p><h2>Drafts only became a system-wide rule</h2></div>
+    <ol><li><b>The first version would have messaged my manager</b><p>I caught it the day before its first run. Since then no agent in the system sends to another person.</p></li><li><b>Measure teams, not people</b><p>Estimation accuracy stays at ticket and team level and never leaves my private space, which keeps the data honest.</p></li><li><b>Read structure as structure</b><p>Reading collapsible pages as HTML avoided a silent error where Markdown merged every sprint into one table.</p></li></ol>
+  </section>
+  <a class="nextcs" href="project-ai-feedback-synthesis.html"><span><small>Next case study</small><b>Customer feedback synthesis</b></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h22M17 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+</main>
+<footer class="fine-foot"><div class="wrap"><span>Samuel Rojas, Costa Rica</span><span><a href="index.html#contact">Contact</a> · <a href="https://www.linkedin.com/in/samuelrojasg" target="_blank" rel="noopener">LinkedIn</a></span><span>English and Spanish</span></div></footer>
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const header=document.getElementById('top');
+addEventListener('scroll',()=>header.classList.toggle('scrolled',scrollY>8),{passive:true});
+if(!reduce && 'IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);}}),{rootMargin:'0px 0px -10% 0px'});
+  document.querySelectorAll('[data-reveal]').forEach(el=>io.observe(el));
+} else document.querySelectorAll('[data-reveal]').forEach(el=>el.classList.add('on'));
+const nav=document.querySelector('nav'),pill=nav.querySelector('.pill'),act=nav.querySelector('a.active');
+function move(a){ if(!a){pill.style.opacity=0;return;} pill.style.opacity=1; pill.style.width=a.offsetWidth+'px'; pill.style.transform=`translateX(${a.offsetLeft}px)`; }
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('mouseenter',()=>move(a))); nav.addEventListener('mouseleave',()=>move(act));
+addEventListener('load',()=>move(act)); requestAnimationFrame(()=>move(act));
+</script>
+</body>
+</html>
